@@ -2,17 +2,17 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 
 import { PageContainer } from '@/components/PageContainer'
-import story1 from '@/public/spotted-on/contrachloe/1.jpg'
-import story2 from '@/public/spotted-on/contrachloe/2.jpg'
+import story1 from '@/public/spotted-on/contrachloe/2.jpg'
+import story2 from '@/public/spotted-on/contrachloe/1.jpg'
 import story3 from '@/public/spotted-on/contrachloe/3.jpg'
 
 const STORIES = [
   {
-    alt: '@contrachloe wearing a black pleated vintage hat with caption "from the incredible and lovely @uglycryvintage"',
+    alt: '@contrachloe wearing a black pleated vintage hat with caption "NEW HAT"',
     src: story1,
   },
   {
-    alt: '@contrachloe wearing a black pleated vintage hat with caption "NEW HAT"',
+    alt: '@contrachloe wearing a black pleated vintage hat with caption "from the incredible and lovely @uglycryvintage"',
     src: story2,
   },
   {
