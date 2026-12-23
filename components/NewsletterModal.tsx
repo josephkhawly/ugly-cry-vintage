@@ -1,27 +1,39 @@
 'use client'
 
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useSyncExternalStore } from 'react'
 import { HiOutlineXMark } from 'react-icons/hi2'
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
 
 const STORAGE_KEY = 'newsletter-modal-dismissed'
 
-export function NewsletterModal() {
-  const [isOpen, setIsOpen] = useState(false)
+function subscribeNewsletterDismissed(onStoreChange: () => void) {
+  window.addEventListener('storage', onStoreChange)
+  window.addEventListener(STORAGE_KEY, onStoreChange)
+  return () => {
+    window.removeEventListener('storage', onStoreChange)
+    window.removeEventListener(STORAGE_KEY, onStoreChange)
+  }
+}
 
-  useEffect(() => {
-    if (localStorage.getItem(STORAGE_KEY)) return
-    setIsOpen(true)
-  }, [])
+function getNewsletterDismissed() {
+  return localStorage.getItem(STORAGE_KEY) !== null
+}
+
+export function NewsletterModal() {
+  const dismissed = useSyncExternalStore(
+    subscribeNewsletterDismissed,
+    getNewsletterDismissed,
+    () => true,
+  )
 
   function closeModal() {
     localStorage.setItem(STORAGE_KEY, '1')
-    setIsOpen(false)
+    window.dispatchEvent(new Event(STORAGE_KEY))
   }
 
   return (
-    <Transition show={isOpen}>
+    <Transition show={!dismissed}>
       <Dialog className='relative z-50' onClose={closeModal}>
         <TransitionChild
           as={Fragment}
