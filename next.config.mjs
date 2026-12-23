@@ -7,7 +7,7 @@ const nextConfig = {
   partialPrefetching: false,
   images: {
     qualities: [60, 75],
-    minimumCacheTTL: 2678400, // 31 days
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: 'https',

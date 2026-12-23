@@ -4,16 +4,9 @@ import { createShopifyRequestContext, createStorefrontClient } from '@shopify/hy
 import { headers } from 'next/headers'
 import { cache } from 'react'
 
-import {
-  getPrivateStorefrontApiToken,
-  getPublicStoreDomain,
-  getPublicStorefrontApiToken,
-  getPublicStorefrontId,
-} from './env'
+import { DEFAULT_I18N, storefrontClientConfig } from './storefront-config'
 
-const DEFAULT_I18N = { country: 'US', language: 'EN' } as const
-
-export function getBuyerIp(headersList: Headers): string {
+function getBuyerIp(headersList: Headers): string {
   for (const header of ['x-forwarded-for', 'oxygen-buyer-ip', 'cf-connecting-ip'] as const) {
     const raw = headersList.get(header)
     const ip = raw?.split(',')[0]?.trim()
@@ -33,11 +26,10 @@ function createStorefrontClientFromParts(
   request: Request | { headers: Headers },
   buyerIp: string | undefined,
 ) {
-  const storeDomain = getPublicStoreDomain()
-  const storefrontId = getPublicStorefrontId()
-  const privateToken = getPrivateStorefrontApiToken()
+  const { privateStorefrontToken, publicStorefrontToken, storeDomain, storefrontId } =
+    storefrontClientConfig()
 
-  if (privateToken) {
+  if (privateStorefrontToken) {
     if (!buyerIp) {
       throw new Error('buyerIp is required for private Storefront API clients')
     }
@@ -53,7 +45,7 @@ function createStorefrontClientFromParts(
       requestContext,
       config: {
         storeDomain,
-        privateStorefrontToken: privateToken,
+        privateStorefrontToken,
         storefrontId,
       },
     })
@@ -69,7 +61,7 @@ function createStorefrontClientFromParts(
     requestContext,
     config: {
       storeDomain,
-      publicStorefrontToken: getPublicStorefrontApiToken(),
+      publicStorefrontToken,
       storefrontId,
     },
   })
@@ -77,15 +69,15 @@ function createStorefrontClientFromParts(
 
 export const getStorefrontClient = cache(async () => {
   const requestHeaders = await headers()
-  const privateToken = getPrivateStorefrontApiToken()
-  const buyerIp = privateToken ? getBuyerIp(requestHeaders) : undefined
+  const { privateStorefrontToken } = storefrontClientConfig()
+  const buyerIp = privateStorefrontToken ? getBuyerIp(requestHeaders) : undefined
 
   return createStorefrontClientFromParts({ headers: requestHeaders }, buyerIp)
 })
 
 export function createStorefrontClientForRequest(request: Request) {
-  const privateToken = getPrivateStorefrontApiToken()
-  const buyerIp = privateToken ? getBuyerIp(request.headers) : undefined
+  const { privateStorefrontToken } = storefrontClientConfig()
+  const buyerIp = privateStorefrontToken ? getBuyerIp(request.headers) : undefined
 
   return createStorefrontClientFromParts(request, buyerIp)
 }
