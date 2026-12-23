@@ -2,14 +2,7 @@ import 'server-only'
 
 import { createShopifyRequestContext, createStorefrontClient } from '@shopify/hydrogen'
 
-import {
-  getPrivateStorefrontApiToken,
-  getPublicStoreDomain,
-  getPublicStorefrontApiToken,
-  getPublicStorefrontId,
-} from './env'
-
-const DEFAULT_I18N = { country: 'US', language: 'EN' } as const
+import { DEFAULT_I18N, storefrontClientConfig } from './storefront-config'
 
 const requestContext = createShopifyRequestContext({
   i18n: DEFAULT_I18N,
@@ -17,16 +10,15 @@ const requestContext = createShopifyRequestContext({
 })
 
 function createStaticStorefrontClient() {
-  const storeDomain = getPublicStoreDomain()
-  const storefrontId = getPublicStorefrontId()
-  const privateToken = getPrivateStorefrontApiToken()
+  const { privateStorefrontToken, publicStorefrontToken, storeDomain, storefrontId } =
+    storefrontClientConfig()
 
-  if (privateToken) {
+  if (privateStorefrontToken) {
     return createStorefrontClient({
       type: 'private_no_buyer_context',
       requestContext,
       config: {
-        privateStorefrontToken: privateToken,
+        privateStorefrontToken,
         storeDomain,
         storefrontId,
       },
@@ -37,7 +29,7 @@ function createStaticStorefrontClient() {
     type: 'public',
     requestContext,
     config: {
-      publicStorefrontToken: getPublicStorefrontApiToken(),
+      publicStorefrontToken,
       storeDomain,
       storefrontId,
     },
