@@ -2,7 +2,7 @@ import 'server-only'
 
 import { createCartServerHandlers, gql } from '@shopify/hydrogen'
 
-import { categoryAttributesFragment } from './shopify/category-attributes'
+import { categoryAttributesFragment } from './shopify/fragments/category-attributes'
 
 const cartFragment = gql(
   `

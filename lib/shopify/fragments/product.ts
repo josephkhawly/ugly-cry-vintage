@@ -1,6 +1,6 @@
 import { gql } from '@shopify/hydrogen'
 
-import { categoryAttributesFragment } from '../category-attributes'
+import { categoryAttributesFragment } from './category-attributes'
 import { mediaFragment } from './image'
 import { seoFragment } from './seo'
 
