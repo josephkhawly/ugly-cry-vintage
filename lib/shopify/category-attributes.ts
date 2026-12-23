@@ -1,5 +1,3 @@
-import { gql } from '@shopify/hydrogen'
-
 export type ProductColor = {
   baseColors: string[]
   hex: string | null
@@ -40,35 +38,6 @@ const COLOR_TAXONOMY_NAMES: Record<string, string> = {
 }
 
 const TAXONOMY_VALUE_ID = /gid:\/\/shopify\/TaxonomyValue\/(\d+)/g
-
-export const categoryAttributesFragment = gql(`
-  fragment categoryAttributes on Product {
-    color: metafield(namespace: "shopify", key: "color-pattern") {
-      references(first: 10) {
-        nodes {
-          ... on Metaobject {
-            fields {
-              key
-              value
-            }
-          }
-        }
-      }
-    }
-    size: metafield(namespace: "shopify", key: "size") {
-      references(first: 10) {
-        nodes {
-          ... on Metaobject {
-            fields {
-              key
-              value
-            }
-          }
-        }
-      }
-    }
-  }
-`)
 
 function fieldMap(fields: Array<{ key: string; value: string }>) {
   return Object.fromEntries(fields.map((field) => [field.key, field.value]))
