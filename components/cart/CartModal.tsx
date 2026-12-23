@@ -18,6 +18,18 @@ export function CartTrigger() {
       className='font-subheading flex size-11 cursor-pointer items-center justify-center rounded-full border border-black text-sm md:size-14 md:text-base'
       href='/cart'
       onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          (event.currentTarget.target && event.currentTarget.target !== '_self')
+        ) {
+          return
+        }
+
         event.preventDefault()
         openCartDrawer()
       }}
