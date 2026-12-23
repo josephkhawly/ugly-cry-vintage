@@ -33,16 +33,21 @@ export const getCollectionQuery = gql(
 export const getCollectionProductsQuery = gql(
   `
   query getCollectionProducts(
+    $after: String
     $handle: String!
     $sortKey: ProductCollectionSortKeys
     $reverse: Boolean
   ) {
     collection(handle: $handle) {
-      products(sortKey: $sortKey, reverse: $reverse, first: 250) {
+      products(after: $after, sortKey: $sortKey, reverse: $reverse, first: 250) {
         edges {
           node {
             ...product
           }
+        }
+        pageInfo {
+          endCursor
+          hasNextPage
         }
       }
     }
