@@ -25,7 +25,7 @@ export const productFragment = gql(
         currencyCode
       }
     }
-    variants(first: 100) {
+    variants(first: 1) {
       edges {
         node {
           id
