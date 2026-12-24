@@ -1,6 +1,6 @@
 import { gql } from '@shopify/hydrogen'
 
-import { categoryAttributesFragment } from '../category-attributes'
+import { categoryAttributesFragment } from './category-attributes'
 import { mediaFragment } from './image'
 import { seoFragment } from './seo'
 
@@ -25,7 +25,7 @@ export const productFragment = gql(
         currencyCode
       }
     }
-    variants(first: 100) {
+    variants(first: 1) {
       edges {
         node {
           id

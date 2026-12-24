@@ -176,6 +176,9 @@ export async function getCollection(handle: string): Promise<Collection | undefi
   return collection ? reshapeCollection(collection) : undefined
 }
 
+const PRODUCTS_PAGE_SIZE = 250
+const MAX_PRODUCT_PAGES = 20
+
 export async function getCollectionProducts({
   collection,
   reverse,
@@ -185,23 +188,39 @@ export async function getCollectionProducts({
   reverse?: boolean
   sortKey?: string
 }): Promise<Product[]> {
-  const data = await shopifyQuery(getCollectionProductsQuery, {
-    tags: [TAGS.collections, TAGS.products],
-    variables: {
-      handle: collection,
-      reverse,
-      sortKey: sortKey === 'CREATED_AT' ? 'CREATED' : sortKey,
-    },
-  })
+  const nodes: ShopifyProduct[] = []
+  let after: string | undefined
 
-  if (!data?.collection) {
-    console.log(`No collection found for \`${collection}\``)
-    return []
+  for (let page = 0; page < MAX_PRODUCT_PAGES; page++) {
+    const data = await shopifyQuery(getCollectionProductsQuery, {
+      tags: [TAGS.collections, TAGS.products],
+      variables: {
+        after,
+        handle: collection,
+        reverse,
+        sortKey: sortKey === 'CREATED_AT' ? 'CREATED' : sortKey,
+      },
+    })
+
+    if (!data?.collection) {
+      return []
+    }
+
+    const connection = data.collection.products as Connection<unknown>
+    nodes.push(...asShopifyProducts(removeEdgesAndNodes(connection)))
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+
+    if (connection.edges.length < PRODUCTS_PAGE_SIZE) {
+      break
+    }
   }
 
-  return reshapeProducts(
-    asShopifyProducts(removeEdgesAndNodes(data.collection.products as Connection<unknown>)),
-  )
+  return reshapeProducts(nodes)
 }
 
 /** PLP fetch: type/era via Storefront search query; size/color post-filtered. */
@@ -241,6 +260,21 @@ export async function getPlpListing({
   const productTags = collectionHandle
     ? [TAGS.collections, TAGS.products]
     : [TAGS.products]
+
+  if (listingQuery === facetQuery) {
+    const products = await getProducts({
+      query: listingQuery,
+      reverse,
+      sortKey,
+      tags: productTags,
+    })
+
+    return {
+      collection,
+      facets: getFilterFacets(products),
+      products: filterProductsBySizeColor(products, filters),
+    }
+  }
 
   const [facetProducts, products] = await Promise.all([
     getProducts({ query: facetQuery, tags: productTags }),
@@ -348,9 +382,6 @@ export async function getProduct(handle: string): Promise<Product | undefined> {
   return reshapeProduct(asShopifyProduct(data?.product), false)
 }
 
-const PRODUCTS_PAGE_SIZE = 250
-const MAX_PRODUCT_PAGES = 20
-
 export async function getProducts({
   query,
   reverse,
@@ -393,7 +424,6 @@ export async function getProducts({
   return reshapeProducts(nodes)
 }
 
-// This is called from `app/api/revalidate/route.ts` so providers can control revalidation logic.
 export async function revalidate(req: NextRequest): Promise<NextResponse> {
   // We always need to respond with a 200 status code to Shopify,
   // otherwise it will continue to retry the request.
