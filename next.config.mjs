@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import { withSentryConfig } from '@sentry/nextjs/config'
 import { withBotId } from 'botid/next/config'
 
@@ -39,10 +40,13 @@ export default withSentryConfig(withBotId(nextConfig), {
     excludeTracing: true,
   },
   errorHandler(error) {
-    console.warn('[sentry] build step failed; continuing without source maps:', error.message)
+    console.warn(
+      '[sentry] build step failed; continuing without source maps:',
+      inspect(error, { depth: Infinity, showHidden: true }),
+    )
   },
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
+  org: 'josephs-clients',
+  project: 'ugly-cry-vintage',
   silent: !process.env.CI,
   sourcemaps: {
     disable: !sentryAuthToken,
