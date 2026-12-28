@@ -3,12 +3,14 @@ import Link from 'next/link'
 
 import { resolveProductImage } from '@/lib/product-image'
 import { Product } from '@/lib/shopify/types'
+import { isAvailableForSale } from '@/lib/utils'
 
 import Price from './Price'
 import { ProductCardQuickAdd } from './ProductCard-client'
 
 export default function ProductCard({ product }: { product: Product }) {
-  const { availableForSale, featuredImage, handle, images, priceRange, title, variants } = product
+  const { featuredImage, handle, images, priceRange, title, variants } = product
+  const availableForSale = isAvailableForSale(product)
   const image = resolveProductImage(featuredImage, images, title)
   const hoverImage = images.find((candidate) => candidate?.url && candidate.url !== image.url)
   const variantId = variants[0]?.id
@@ -17,7 +19,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <li>
       <div className='flex flex-col items-start'>
         <div className='group relative mb-2 aspect-3/4 w-full overflow-hidden'>
-          <Link className='absolute inset-0' href={`/product/${handle}`}>
+          <Link className='absolute inset-0 z-0' href={`/product/${handle}`}>
             <Image
               alt={title}
               src={image.url}

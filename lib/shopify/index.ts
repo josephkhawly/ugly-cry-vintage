@@ -148,7 +148,10 @@ const reshapeProduct = (
   }
 }
 
-const reshapeProducts = (products: ShopifyProduct[]) => {
+const reshapeProducts = (
+  products: ShopifyProduct[],
+  { sortByAvailability = true }: { sortByAvailability?: boolean } = {},
+) => {
   const reshapedProducts = []
 
   for (const product of products) {
@@ -161,7 +164,7 @@ const reshapeProducts = (products: ShopifyProduct[]) => {
     }
   }
 
-  return sortProductsByAvailability(reshapedProducts)
+  return sortByAvailability ? sortProductsByAvailability(reshapedProducts) : reshapedProducts
 }
 
 export async function getCollection(handle: string): Promise<Collection | undefined> {
@@ -179,10 +182,12 @@ export async function getCollection(handle: string): Promise<Collection | undefi
 export async function getCollectionProducts({
   collection,
   reverse,
+  sortByAvailability = true,
   sortKey,
 }: {
   collection: string
   reverse?: boolean
+  sortByAvailability?: boolean
   sortKey?: string
 }): Promise<Product[]> {
   const data = await shopifyQuery(getCollectionProductsQuery, {
@@ -201,6 +206,7 @@ export async function getCollectionProducts({
 
   return reshapeProducts(
     asShopifyProducts(removeEdgesAndNodes(data.collection.products as Connection<unknown>)),
+    { sortByAvailability },
   )
 }
 
@@ -398,11 +404,13 @@ export async function revalidate(req: NextRequest): Promise<NextResponse> {
   // We always need to respond with a 200 status code to Shopify,
   // otherwise it will continue to retry the request.
   const collectionWebhooks = ['collections/create', 'collections/delete', 'collections/update']
+  const inventoryWebhooks = ['inventory_items/update', 'inventory_levels/update']
   const pageWebhooks = ['pages/create', 'pages/delete', 'pages/update']
   const productWebhooks = ['products/create', 'products/delete', 'products/update']
   const topic = (await headers()).get('x-shopify-topic') || 'unknown'
   const secret = req.nextUrl.searchParams.get('secret')
   const isCollectionUpdate = collectionWebhooks.includes(topic)
+  const isInventoryUpdate = inventoryWebhooks.includes(topic)
   const isPageUpdate = pageWebhooks.includes(topic)
   const isProductUpdate = productWebhooks.includes(topic)
 
@@ -411,7 +419,7 @@ export async function revalidate(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ status: 200 })
   }
 
-  if (!isCollectionUpdate && !isPageUpdate && !isProductUpdate) {
+  if (!isCollectionUpdate && !isInventoryUpdate && !isPageUpdate && !isProductUpdate) {
     return NextResponse.json({ status: 200 })
   }
 
@@ -423,7 +431,7 @@ export async function revalidate(req: NextRequest): Promise<NextResponse> {
     revalidateTag(TAGS.pages, 'max')
   }
 
-  if (isProductUpdate) {
+  if (isInventoryUpdate || isProductUpdate) {
     revalidateTag(TAGS.products, 'max')
   }
 
