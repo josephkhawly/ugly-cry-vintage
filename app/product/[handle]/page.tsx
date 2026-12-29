@@ -11,6 +11,7 @@ import Prose from '@/components/Prose'
 import { HIDDEN_PRODUCT_TAG } from '@/lib/constants'
 import { resolveProductImage, resolveProductImages } from '@/lib/product-image'
 import { getProduct } from '@/lib/shopify'
+import { isAvailableForSale } from '@/lib/utils'
 
 interface PageProps {
   params: Promise<{ handle: string }>
@@ -66,7 +67,7 @@ async function ProductDetails({ params }: PageProps) {
     name: product.title,
     offers: {
       '@type': 'AggregateOffer',
-      availability: product.availableForSale
+      availability: isAvailableForSale(product)
         ? 'https://schema.org/InStock'
         : 'https://schema.org/OutOfStock',
       highPrice: priceRange.maxVariantPrice.amount,
