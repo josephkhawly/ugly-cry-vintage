@@ -59,4 +59,16 @@ describe('sanitizeShopifyHtml', () => {
     assert.match(sanitized, /src="https:\/\/www\.youtube\.com\/embed\/dQw4w9WgXcQ"/)
     assert.match(sanitized, /allowfullscreen/)
   })
+
+  it('keeps empty and token iframe sandbox attributes', () => {
+    const emptySandbox = sanitizeShopifyHtml(
+      '<iframe src="https://cdn.shopify.com/videos/1.html" sandbox></iframe>',
+    )
+    const tokenSandbox = sanitizeShopifyHtml(
+      '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" sandbox="allow-scripts allow-same-origin"></iframe>',
+    )
+
+    assert.match(emptySandbox, /\bsandbox(?:="")?\b/)
+    assert.match(tokenSandbox, /sandbox="allow-scripts allow-same-origin"/)
+  })
 })

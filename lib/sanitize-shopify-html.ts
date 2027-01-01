@@ -12,6 +12,7 @@ const ALLOWED_ATTRIBUTES: NonNullable<sanitizeHtml.IOptions['allowedAttributes']
     'loading',
     'name',
     'referrerpolicy',
+    'sandbox',
     'src',
     'title',
     'width',
@@ -33,8 +34,9 @@ const ALLOWED_TAGS = [
   'video',
 ]
 
-const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+const SANITIZE_OPTIONS: sanitizeHtml.IOptions & { allowedEmptyAttributes: string[] } = {
   allowedAttributes: ALLOWED_ATTRIBUTES,
+  allowedEmptyAttributes: ['alt', 'sandbox'],
   allowedSchemes: ['http', 'https', 'mailto', 'tel'],
   allowedSchemesByTag: {
     img: ['data', 'http', 'https'],
