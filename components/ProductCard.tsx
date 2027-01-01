@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
 import { resolveProductImage } from '@/lib/product-image'
@@ -7,6 +6,7 @@ import { isAvailableForSale } from '@/lib/utils'
 
 import Price from './Price'
 import { ProductCardQuickAdd } from './ProductCard-client'
+import { ShopifyImage } from './ShopifyImage'
 
 export default function ProductCard({ product }: { product: Product }) {
   const { featuredImage, handle, images, priceRange, title, variants } = product
@@ -20,20 +20,20 @@ export default function ProductCard({ product }: { product: Product }) {
       <div className='flex flex-col items-start'>
         <div className='group relative mb-2 aspect-3/4 w-full overflow-hidden'>
           <Link className='absolute inset-0 z-0' href={`/product/${handle}`}>
-            <Image
+            <ShopifyImage
               alt={title}
-              src={image.url}
-              fill
-              sizes='(max-width: 768px) 100vw, 50vw'
               className='object-cover'
+              fill
+              sizes='(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw'
+              src={image.url}
             />
             {hoverImage ? (
-              <Image
+              <ShopifyImage
                 alt={hoverImage.altText || title}
-                src={hoverImage.url}
-                fill
-                sizes='(max-width: 768px) 100vw, 50vw'
                 className='object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100'
+                fill
+                sizes='(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw'
+                src={hoverImage.url}
               />
             ) : null}
           </Link>
