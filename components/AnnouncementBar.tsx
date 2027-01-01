@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from 'react'
 import Marquee from 'react-fast-marquee'
 
-const ANNOUNCEMENT_TEXT = 'Relik Vintage Fest Feb 27, 2027 Ridgefield, WA'
+const ANNOUNCEMENT_TEXT =
+  'All orders placed between 12/21-12/24 will not ship till after Christmas'
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 function subscribeReducedMotion(onStoreChange: () => void) {

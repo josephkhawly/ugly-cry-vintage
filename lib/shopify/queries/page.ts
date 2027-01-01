@@ -33,12 +33,16 @@ export const getPageQuery = gql(
 
 export const getPagesQuery = gql(
   `
-  query getPages {
-    pages(first: 100) {
+  query getPages($after: String) {
+    pages(after: $after, first: 250) {
       edges {
         node {
           ...page
         }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
       }
     }
   }

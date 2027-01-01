@@ -21,8 +21,8 @@ export const sorting: SortFilterItem[] = [
 
 export const TAGS = {
   collections: 'collections',
+  pages: 'pages',
   products: 'products',
 }
 
 export const HIDDEN_PRODUCT_TAG = 'nextjs-frontend-hidden'
-export const DEFAULT_OPTION = 'Default Title'

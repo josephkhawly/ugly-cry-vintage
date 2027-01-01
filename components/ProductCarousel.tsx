@@ -8,7 +8,7 @@ interface ProductCarouselProps {
 export async function ProductCarousel({ collection }: ProductCarouselProps) {
   const [collectionData, products] = await Promise.all([
     getCollection(collection),
-    getCollectionProducts({ collection }),
+    getCollectionProducts({ collection, sortByAvailability: false }),
   ])
 
   if (!collectionData) return null

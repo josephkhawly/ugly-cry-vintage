@@ -1,5 +1,5 @@
 import type { StorefrontClient } from '@shopify/hydrogen'
-import { revalidateTag } from 'next/cache'
+import { cacheLife, cacheTag, revalidateTag } from 'next/cache'
 import { headers } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -16,7 +16,7 @@ import {
   toStorefrontQuery,
 } from '../plp-filters'
 import { resolveProductImage, resolveProductImages } from '../product-image'
-import { getStorefrontClient } from '../storefront'
+import { staticStorefrontClient } from '../storefront-static'
 import { ensureStartsWith, sortProductsByAvailability } from '../utils'
 import { reshapeColors, reshapeSizes } from './category-attributes'
 import {
@@ -33,8 +33,8 @@ import { getPageQuery, getPagesQuery } from './queries/page'
 import { getShopPoliciesQuery } from './queries/policy'
 import {
   getProductQuery,
-  getProductRecommendationsQuery,
   getProductsQuery,
+  getSitemapProductsQuery,
 } from './queries/product'
 import {
   Collection,
@@ -53,12 +53,17 @@ import {
 async function shopifyQuery<TDoc extends Parameters<StorefrontClient['graphql']>[0]>(
   document: TDoc,
   options?: {
-    variables?: Record<string, unknown>
     tags?: string[]
+    variables?: Record<string, unknown>
   },
 ) {
-  const storefront = await getStorefrontClient()
-  const { data, errors } = await storefront.graphql(document, {
+  'use cache'
+  cacheLife('hours')
+  for (const tag of options?.tags ?? []) {
+    cacheTag(tag)
+  }
+
+  const { data, errors } = await staticStorefrontClient.graphql(document, {
     variables: options?.variables,
   } as never)
 
@@ -81,10 +86,6 @@ function asShopifyCollection(collection: unknown): ShopifyCollection | undefined
   return collection as ShopifyCollection | undefined
 }
 
-function asShopifyCollections(collections: unknown): ShopifyCollection[] {
-  return collections as ShopifyCollection[]
-}
-
 const removeEdgesAndNodes = <T>(array: Connection<T>): T[] => {
   return array?.edges?.map((edge) => edge?.node)
 }
@@ -98,22 +99,6 @@ const reshapeCollection = (collection: ShopifyCollection): Collection | undefine
     ...collection,
     path: `/shop/${collection.handle}`,
   }
-}
-
-const reshapeCollections = (collections: ShopifyCollection[]) => {
-  const reshapedCollections = []
-
-  for (const collection of collections) {
-    if (collection) {
-      const reshapedCollection = reshapeCollection(collection)
-
-      if (reshapedCollection) {
-        reshapedCollections.push(reshapedCollection)
-      }
-    }
-  }
-
-  return reshapedCollections
 }
 
 const reshapeImages = (images: Connection<ShopifyMedia>, productTitle: string) => {
@@ -171,7 +156,10 @@ const reshapeProduct = (
   }
 }
 
-const reshapeProducts = (products: ShopifyProduct[]) => {
+const reshapeProducts = (
+  products: ShopifyProduct[],
+  { sortByAvailability = true }: { sortByAvailability?: boolean } = {},
+) => {
   const reshapedProducts = []
 
   for (const product of products) {
@@ -184,8 +172,7 @@ const reshapeProducts = (products: ShopifyProduct[]) => {
     }
   }
 
-  // Sort products so that sold-out ones appear last
-  return sortProductsByAvailability(reshapedProducts)
+  return sortByAvailability ? sortProductsByAvailability(reshapedProducts) : reshapedProducts
 }
 
 export async function getCollection(handle: string): Promise<Collection | undefined> {
@@ -200,13 +187,48 @@ export async function getCollection(handle: string): Promise<Collection | undefi
   return collection ? reshapeCollection(collection) : undefined
 }
 
+export async function getCollections(): Promise<Collection[]> {
+  const collections: Collection[] = []
+  let after: string | undefined
+
+  for (;;) {
+    const data = await shopifyQuery(getCollectionsQuery, {
+      tags: [TAGS.collections],
+      variables: { after },
+    })
+
+    const connection = data?.collections as Connection<ShopifyCollection> | undefined
+    if (!connection) break
+
+    for (const collection of removeEdgesAndNodes(connection)) {
+      if (!collection || collection.handle.startsWith('hidden')) {
+        continue
+      }
+      const reshaped = reshapeCollection(collection)
+      if (reshaped) {
+        collections.push(reshaped)
+      }
+    }
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return collections
+}
+
 export async function getCollectionProducts({
   collection,
   reverse,
+  sortByAvailability = true,
   sortKey,
 }: {
   collection: string
   reverse?: boolean
+  sortByAvailability?: boolean
   sortKey?: string
 }): Promise<Product[]> {
   const data = await shopifyQuery(getCollectionProductsQuery, {
@@ -225,6 +247,7 @@ export async function getCollectionProducts({
 
   return reshapeProducts(
     asShopifyProducts(removeEdgesAndNodes(data.collection.products as Connection<unknown>)),
+    { sortByAvailability },
   )
 }
 
@@ -262,10 +285,13 @@ export async function getPlpListing({
 
   const facetQuery = collectionId ? `collection_id:${collectionId}` : undefined
   const listingQuery = toStorefrontQuery(filters, collectionId) ?? facetQuery
+  const productTags = collectionHandle
+    ? [TAGS.collections, TAGS.products]
+    : [TAGS.products]
 
   const [facetProducts, products] = await Promise.all([
-    getProducts({ query: facetQuery }),
-    getProducts({ query: listingQuery, reverse, sortKey }),
+    getProducts({ query: facetQuery, tags: productTags }),
+    getProducts({ query: listingQuery, reverse, sortKey, tags: productTags }),
   ])
 
   return {
@@ -273,37 +299,6 @@ export async function getPlpListing({
     facets: getFilterFacets(facetProducts),
     products: filterProductsBySizeColor(products, filters),
   }
-}
-
-export async function getCollections(): Promise<Collection[]> {
-  const data = await shopifyQuery(getCollectionsQuery, {
-    tags: [TAGS.collections],
-  })
-  const shopifyCollections = asShopifyCollections(
-    removeEdgesAndNodes(data?.collections as Connection<unknown>),
-  )
-  const collections = [
-    {
-      description: 'All products',
-      handle: '',
-      id: '',
-      path: '/shop',
-      seo: {
-        description: 'All products',
-        title: 'All',
-      },
-      title: 'All',
-      updatedAt: new Date().toISOString(),
-    },
-    // Filter out the `hidden` collections.
-    // Collections that start with `hidden-*` need to be hidden on the search page.
-    ...reshapeCollections(shopifyCollections).filter(
-      (collection) =>
-        !collection.handle.startsWith('hidden') && !collection.handle.startsWith('frontpage'),
-    ),
-  ]
-
-  return collections
 }
 
 function toMenuPath(url: string | null | undefined, type: string, storeDomain: string): string {
@@ -347,6 +342,7 @@ export async function getMenu(handle: string): Promise<Menu[]> {
 
 export async function getPage(handle: string): Promise<Page> {
   const data = await shopifyQuery(getPageQuery, {
+    tags: [TAGS.pages],
     variables: { handle },
   })
 
@@ -354,9 +350,28 @@ export async function getPage(handle: string): Promise<Page> {
 }
 
 export async function getPages(): Promise<Page[]> {
-  const data = await shopifyQuery(getPagesQuery)
+  const pages: Page[] = []
+  let after: string | undefined
 
-  return removeEdgesAndNodes(data!.pages as Connection<Page>)
+  for (;;) {
+    const data = await shopifyQuery(getPagesQuery, {
+      tags: [TAGS.pages],
+      variables: { after },
+    })
+
+    const connection = data?.pages as Connection<Page> | undefined
+    if (!connection) break
+
+    pages.push(...removeEdgesAndNodes(connection))
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return pages
 }
 
 export async function getShopPolicies(): Promise<ShopPolicy[]> {
@@ -405,17 +420,6 @@ export async function getProduct(handle: string): Promise<Product | undefined> {
   return reshapeProduct(asShopifyProduct(data?.product), false)
 }
 
-export async function getProductRecommendations(productId: string): Promise<Product[]> {
-  const data = await shopifyQuery(getProductRecommendationsQuery, {
-    tags: [TAGS.products],
-    variables: {
-      productId,
-    },
-  })
-
-  return reshapeProducts(asShopifyProducts(data?.productRecommendations ?? []))
-}
-
 const PRODUCTS_PAGE_SIZE = 250
 const MAX_PRODUCT_PAGES = 20
 
@@ -423,17 +427,19 @@ export async function getProducts({
   query,
   reverse,
   sortKey,
+  tags = [TAGS.products],
 }: {
   query?: string
   reverse?: boolean
   sortKey?: string
+  tags?: string[]
 }): Promise<Product[]> {
   const nodes: ShopifyProduct[] = []
   let after: string | undefined
 
   for (let page = 0; page < MAX_PRODUCT_PAGES; page++) {
     const data = await shopifyQuery(getProductsQuery, {
-      tags: [TAGS.products],
+      tags,
       variables: {
         after,
         query,
@@ -459,15 +465,56 @@ export async function getProducts({
   return reshapeProducts(nodes)
 }
 
-// This is called from `app/api/revalidate.ts` so providers can control revalidation logic.
+export async function getSitemapProducts(): Promise<
+  Array<{ handle: string; updatedAt: string }>
+> {
+  const products: Array<{ handle: string; updatedAt: string }> = []
+  let after: string | undefined
+
+  for (;;) {
+    const data = await shopifyQuery(getSitemapProductsQuery, {
+      tags: [TAGS.products],
+      variables: { after },
+    })
+
+    const connection = data?.products as
+      | Connection<{
+          handle: string
+          tags: string[]
+          updatedAt: string
+        }>
+      | undefined
+    if (!connection) break
+
+    for (const node of removeEdgesAndNodes(connection)) {
+      if (node && !node.tags.includes(HIDDEN_PRODUCT_TAG)) {
+        products.push({ handle: node.handle, updatedAt: node.updatedAt })
+      }
+    }
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return products
+}
+
+// This is called from `app/api/revalidate/route.ts` so providers can control revalidation logic.
 export async function revalidate(req: NextRequest): Promise<NextResponse> {
   // We always need to respond with a 200 status code to Shopify,
   // otherwise it will continue to retry the request.
   const collectionWebhooks = ['collections/create', 'collections/delete', 'collections/update']
+  const inventoryWebhooks = ['inventory_items/update', 'inventory_levels/update']
+  const pageWebhooks = ['pages/create', 'pages/delete', 'pages/update']
   const productWebhooks = ['products/create', 'products/delete', 'products/update']
   const topic = (await headers()).get('x-shopify-topic') || 'unknown'
   const secret = req.nextUrl.searchParams.get('secret')
   const isCollectionUpdate = collectionWebhooks.includes(topic)
+  const isInventoryUpdate = inventoryWebhooks.includes(topic)
+  const isPageUpdate = pageWebhooks.includes(topic)
   const isProductUpdate = productWebhooks.includes(topic)
 
   if (!secret || secret !== process.env.SHOPIFY_REVALIDATION_SECRET) {
@@ -475,8 +522,7 @@ export async function revalidate(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ status: 200 })
   }
 
-  if (!isCollectionUpdate && !isProductUpdate) {
-    // We don't need to revalidate anything for any other topics.
+  if (!isCollectionUpdate && !isInventoryUpdate && !isPageUpdate && !isProductUpdate) {
     return NextResponse.json({ status: 200 })
   }
 
@@ -484,7 +530,11 @@ export async function revalidate(req: NextRequest): Promise<NextResponse> {
     revalidateTag(TAGS.collections, 'max')
   }
 
-  if (isProductUpdate) {
+  if (isPageUpdate) {
+    revalidateTag(TAGS.pages, 'max')
+  }
+
+  if (isInventoryUpdate || isProductUpdate) {
     revalidateTag(TAGS.products, 'max')
   }
 
