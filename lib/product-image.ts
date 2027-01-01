@@ -1,6 +1,6 @@
 import type { Image } from './shopify/types'
 
-export const PRODUCT_IMAGE_PLACEHOLDER: Image = {
+const PRODUCT_IMAGE_PLACEHOLDER: Image = {
   altText: 'Product image unavailable',
   height: 480,
   url: '/product-placeholder.png',
