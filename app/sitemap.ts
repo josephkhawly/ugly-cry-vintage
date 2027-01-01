@@ -38,12 +38,24 @@ const EXCLUDED_PAGE_HANDLES = new Set([
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl()
 
-  const [collections, pages, policies, products] = await Promise.all([
-    getCollections(),
-    getPages(),
-    getShopPolicies(),
-    getSitemapProducts(),
-  ])
+  const [collectionsResult, pagesResult, policiesResult, productsResult] =
+    await Promise.allSettled([
+      getCollections(),
+      getPages(),
+      getShopPolicies(),
+      getSitemapProducts(),
+    ])
+
+  const collections = collectionsResult.status === 'fulfilled' ? collectionsResult.value : []
+  const pages = pagesResult.status === 'fulfilled' ? pagesResult.value : []
+  const policies = policiesResult.status === 'fulfilled' ? policiesResult.value : []
+  const products = productsResult.status === 'fulfilled' ? productsResult.value : []
+
+  for (const result of [collectionsResult, pagesResult, policiesResult, productsResult]) {
+    if (result.status === 'rejected') {
+      console.error('Sitemap Shopify query failed:', result.reason)
+    }
+  }
 
   const entries: MetadataRoute.Sitemap = [
     ...STATIC_ROUTES.map((path) => ({

@@ -32,12 +32,16 @@ export const getCollectionQuery = gql(
 
 export const getCollectionsQuery = gql(
   `
-  query getCollections {
-    collections(first: 250, sortKey: TITLE) {
+  query getCollections($after: String) {
+    collections(after: $after, first: 250, sortKey: TITLE) {
       edges {
         node {
           ...collection
         }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
       }
     }
   }

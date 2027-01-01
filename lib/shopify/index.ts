@@ -188,21 +188,36 @@ export async function getCollection(handle: string): Promise<Collection | undefi
 }
 
 export async function getCollections(): Promise<Collection[]> {
-  const data = await shopifyQuery(getCollectionsQuery, {
-    tags: [TAGS.collections],
-  })
+  const collections: Collection[] = []
+  let after: string | undefined
 
-  const collections = removeEdgesAndNodes(
-    data?.collections as Connection<ShopifyCollection>,
-  )
+  for (;;) {
+    const data = await shopifyQuery(getCollectionsQuery, {
+      tags: [TAGS.collections],
+      variables: { after },
+    })
 
-  return collections.flatMap((collection) => {
-    if (!collection || collection.handle.startsWith('hidden')) {
-      return []
+    const connection = data?.collections as Connection<ShopifyCollection> | undefined
+    if (!connection) break
+
+    for (const collection of removeEdgesAndNodes(connection)) {
+      if (!collection || collection.handle.startsWith('hidden')) {
+        continue
+      }
+      const reshaped = reshapeCollection(collection)
+      if (reshaped) {
+        collections.push(reshaped)
+      }
     }
-    const reshaped = reshapeCollection(collection)
-    return reshaped ? [reshaped] : []
-  })
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return collections
 }
 
 export async function getCollectionProducts({
@@ -335,11 +350,28 @@ export async function getPage(handle: string): Promise<Page> {
 }
 
 export async function getPages(): Promise<Page[]> {
-  const data = await shopifyQuery(getPagesQuery, {
-    tags: [TAGS.pages],
-  })
+  const pages: Page[] = []
+  let after: string | undefined
 
-  return removeEdgesAndNodes(data?.pages as Connection<Page>)
+  for (;;) {
+    const data = await shopifyQuery(getPagesQuery, {
+      tags: [TAGS.pages],
+      variables: { after },
+    })
+
+    const connection = data?.pages as Connection<Page> | undefined
+    if (!connection) break
+
+    pages.push(...removeEdgesAndNodes(connection))
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return pages
 }
 
 export async function getShopPolicies(): Promise<ShopPolicy[]> {
@@ -439,17 +471,20 @@ export async function getSitemapProducts(): Promise<
   const products: Array<{ handle: string; updatedAt: string }> = []
   let after: string | undefined
 
-  for (let page = 0; page < MAX_PRODUCT_PAGES; page++) {
+  for (;;) {
     const data = await shopifyQuery(getSitemapProductsQuery, {
       tags: [TAGS.products],
       variables: { after },
     })
 
-    const connection = data!.products as Connection<{
-      handle: string
-      tags: string[]
-      updatedAt: string
-    }>
+    const connection = data?.products as
+      | Connection<{
+          handle: string
+          tags: string[]
+          updatedAt: string
+        }>
+      | undefined
+    if (!connection) break
 
     for (const node of removeEdgesAndNodes(connection)) {
       if (node && !node.tags.includes(HIDDEN_PRODUCT_TAG)) {
@@ -462,10 +497,6 @@ export async function getSitemapProducts(): Promise<
     }
 
     after = connection.pageInfo.endCursor
-
-    if (connection.edges.length < PRODUCTS_PAGE_SIZE) {
-      break
-    }
   }
 
   return products
