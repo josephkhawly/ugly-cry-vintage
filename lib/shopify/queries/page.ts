@@ -30,3 +30,22 @@ export const getPageQuery = gql(
 `,
   [pageFragment],
 )
+
+export const getPagesQuery = gql(
+  `
+  query getPages($after: String) {
+    pages(after: $after, first: 250) {
+      edges {
+        node {
+          ...page
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+`,
+  [pageFragment],
+)

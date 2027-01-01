@@ -30,6 +30,25 @@ export const getCollectionQuery = gql(
   [collectionFragment],
 )
 
+export const getCollectionsQuery = gql(
+  `
+  query getCollections($after: String) {
+    collections(after: $after, first: 250, sortKey: TITLE) {
+      edges {
+        node {
+          ...collection
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+`,
+  [collectionFragment],
+)
+
 export const getCollectionProductsQuery = gql(
   `
   query getCollectionProducts(
