@@ -23,11 +23,19 @@ import {
   PRODUCT_DETAIL_METAFIELD_IDENTIFIERS,
   PRODUCT_DETAIL_METAFIELDS,
 } from './product-metafields'
-import { getCollectionProductsQuery, getCollectionQuery } from './queries/collection'
+import {
+  getCollectionProductsQuery,
+  getCollectionQuery,
+  getCollectionsQuery,
+} from './queries/collection'
 import { getMenuQuery } from './queries/menu'
-import { getPageQuery } from './queries/page'
+import { getPageQuery, getPagesQuery } from './queries/page'
 import { getShopPoliciesQuery } from './queries/policy'
-import { getProductQuery, getProductsQuery } from './queries/product'
+import {
+  getProductQuery,
+  getProductsQuery,
+  getSitemapProductsQuery,
+} from './queries/product'
 import {
   Collection,
   Connection,
@@ -179,6 +187,39 @@ export async function getCollection(handle: string): Promise<Collection | undefi
   return collection ? reshapeCollection(collection) : undefined
 }
 
+export async function getCollections(): Promise<Collection[]> {
+  const collections: Collection[] = []
+  let after: string | undefined
+
+  for (;;) {
+    const data = await shopifyQuery(getCollectionsQuery, {
+      tags: [TAGS.collections],
+      variables: { after },
+    })
+
+    const connection = data?.collections as Connection<ShopifyCollection> | undefined
+    if (!connection) break
+
+    for (const collection of removeEdgesAndNodes(connection)) {
+      if (!collection || collection.handle.startsWith('hidden')) {
+        continue
+      }
+      const reshaped = reshapeCollection(collection)
+      if (reshaped) {
+        collections.push(reshaped)
+      }
+    }
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return collections
+}
+
 export async function getCollectionProducts({
   collection,
   reverse,
@@ -308,6 +349,31 @@ export async function getPage(handle: string): Promise<Page> {
   return data!.page as Page
 }
 
+export async function getPages(): Promise<Page[]> {
+  const pages: Page[] = []
+  let after: string | undefined
+
+  for (;;) {
+    const data = await shopifyQuery(getPagesQuery, {
+      tags: [TAGS.pages],
+      variables: { after },
+    })
+
+    const connection = data?.pages as Connection<Page> | undefined
+    if (!connection) break
+
+    pages.push(...removeEdgesAndNodes(connection))
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return pages
+}
+
 export async function getShopPolicies(): Promise<ShopPolicy[]> {
   const data = await shopifyQuery(getShopPoliciesQuery)
   const shop = data?.shop
@@ -397,6 +463,43 @@ export async function getProducts({
   }
 
   return reshapeProducts(nodes)
+}
+
+export async function getSitemapProducts(): Promise<
+  Array<{ handle: string; updatedAt: string }>
+> {
+  const products: Array<{ handle: string; updatedAt: string }> = []
+  let after: string | undefined
+
+  for (;;) {
+    const data = await shopifyQuery(getSitemapProductsQuery, {
+      tags: [TAGS.products],
+      variables: { after },
+    })
+
+    const connection = data?.products as
+      | Connection<{
+          handle: string
+          tags: string[]
+          updatedAt: string
+        }>
+      | undefined
+    if (!connection) break
+
+    for (const node of removeEdgesAndNodes(connection)) {
+      if (node && !node.tags.includes(HIDDEN_PRODUCT_TAG)) {
+        products.push({ handle: node.handle, updatedAt: node.updatedAt })
+      }
+    }
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+  }
+
+  return products
 }
 
 // This is called from `app/api/revalidate/route.ts` so providers can control revalidation logic.

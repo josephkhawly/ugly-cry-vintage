@@ -40,3 +40,21 @@ export const getProductsQuery = gql(
 `,
   [productFragment],
 )
+
+export const getSitemapProductsQuery = gql(`
+  query getSitemapProducts($after: String) {
+    products(after: $after, first: 250) {
+      edges {
+        node {
+          handle
+          tags
+          updatedAt
+        }
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+`)
