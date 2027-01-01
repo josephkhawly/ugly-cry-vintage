@@ -23,11 +23,19 @@ import {
   PRODUCT_DETAIL_METAFIELD_IDENTIFIERS,
   PRODUCT_DETAIL_METAFIELDS,
 } from './product-metafields'
-import { getCollectionProductsQuery, getCollectionQuery } from './queries/collection'
+import {
+  getCollectionProductsQuery,
+  getCollectionQuery,
+  getCollectionsQuery,
+} from './queries/collection'
 import { getMenuQuery } from './queries/menu'
-import { getPageQuery } from './queries/page'
+import { getPageQuery, getPagesQuery } from './queries/page'
 import { getShopPoliciesQuery } from './queries/policy'
-import { getProductQuery, getProductsQuery } from './queries/product'
+import {
+  getProductQuery,
+  getProductsQuery,
+  getSitemapProductsQuery,
+} from './queries/product'
 import {
   Collection,
   Connection,
@@ -179,6 +187,24 @@ export async function getCollection(handle: string): Promise<Collection | undefi
   return collection ? reshapeCollection(collection) : undefined
 }
 
+export async function getCollections(): Promise<Collection[]> {
+  const data = await shopifyQuery(getCollectionsQuery, {
+    tags: [TAGS.collections],
+  })
+
+  const collections = removeEdgesAndNodes(
+    data?.collections as Connection<ShopifyCollection>,
+  )
+
+  return collections.flatMap((collection) => {
+    if (!collection || collection.handle.startsWith('hidden')) {
+      return []
+    }
+    const reshaped = reshapeCollection(collection)
+    return reshaped ? [reshaped] : []
+  })
+}
+
 export async function getCollectionProducts({
   collection,
   reverse,
@@ -308,6 +334,14 @@ export async function getPage(handle: string): Promise<Page> {
   return data!.page as Page
 }
 
+export async function getPages(): Promise<Page[]> {
+  const data = await shopifyQuery(getPagesQuery, {
+    tags: [TAGS.pages],
+  })
+
+  return removeEdgesAndNodes(data?.pages as Connection<Page>)
+}
+
 export async function getShopPolicies(): Promise<ShopPolicy[]> {
   const data = await shopifyQuery(getShopPoliciesQuery)
   const shop = data?.shop
@@ -397,6 +431,44 @@ export async function getProducts({
   }
 
   return reshapeProducts(nodes)
+}
+
+export async function getSitemapProducts(): Promise<
+  Array<{ handle: string; updatedAt: string }>
+> {
+  const products: Array<{ handle: string; updatedAt: string }> = []
+  let after: string | undefined
+
+  for (let page = 0; page < MAX_PRODUCT_PAGES; page++) {
+    const data = await shopifyQuery(getSitemapProductsQuery, {
+      tags: [TAGS.products],
+      variables: { after },
+    })
+
+    const connection = data!.products as Connection<{
+      handle: string
+      tags: string[]
+      updatedAt: string
+    }>
+
+    for (const node of removeEdgesAndNodes(connection)) {
+      if (node && !node.tags.includes(HIDDEN_PRODUCT_TAG)) {
+        products.push({ handle: node.handle, updatedAt: node.updatedAt })
+      }
+    }
+
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo.endCursor) {
+      break
+    }
+
+    after = connection.pageInfo.endCursor
+
+    if (connection.edges.length < PRODUCTS_PAGE_SIZE) {
+      break
+    }
+  }
+
+  return products
 }
 
 // This is called from `app/api/revalidate/route.ts` so providers can control revalidation logic.
