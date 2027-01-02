@@ -1,4 +1,4 @@
-export type SortFilterItem = {
+type SortFilterItem = {
   reverse: boolean
   slug: string | null
   sortKey: 'CREATED_AT' | 'PRICE'

@@ -18,19 +18,22 @@ type SearchPageProps = {
 async function SearchResults({ searchParams }: SearchPageProps) {
   const { q } = await searchParams
   const query = q?.trim() ?? ''
-  const products = query ? await getProducts({ query }) : await getProducts({})
+
+  if (!query) {
+    return (
+      <p className='font-subheading text-espresso/70 mb-8 text-center text-sm tracking-wide uppercase'>
+        Type a search to find vintage pieces
+      </p>
+    )
+  }
+
+  const products = await getProducts({ query })
 
   return (
     <>
-      {query ? (
-        <p className='font-subheading text-espresso/70 mb-8 text-center text-sm tracking-wide uppercase'>
-          Results for &ldquo;{query}&rdquo;
-        </p>
-      ) : (
-        <p className='font-subheading text-espresso/70 mb-8 text-center text-sm tracking-wide uppercase'>
-          Browse everything
-        </p>
-      )}
+      <p className='font-subheading text-espresso/70 mb-8 text-center text-sm tracking-wide uppercase'>
+        Results for &ldquo;{query}&rdquo;
+      </p>
 
       {products.length === 0 ? (
         <div className='mx-auto max-w-md text-center'>

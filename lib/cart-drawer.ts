@@ -32,7 +32,7 @@ function configureOpenCartActionNow() {
   return true
 }
 
-export function configureOpenCartAction() {
+function configureOpenCartAction() {
   if (typeof document === 'undefined' || openCartActionConfigured) return
   if (configureOpenCartActionNow()) return
   if (openCartActionRetryQueued || document.readyState !== 'loading') return
