@@ -22,6 +22,9 @@ const STORIES = [
 ] as const
 
 export const metadata: Metadata = {
+  alternates: {
+    canonical: '/spotted-on/contrachloe',
+  },
   description: '@contrachloe wearing vintage from Ugly Cry Vintage.',
   robots: {
     follow: false,

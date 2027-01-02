@@ -15,6 +15,9 @@ export async function generateMetadata(props: {
   if (!collection) return notFound()
 
   return {
+    alternates: {
+      canonical: `/shop/${params.collection}`,
+    },
     description:
       collection.seo?.description || collection.description || `${collection.title} products`,
     title: `${collection.seo?.title || collection.title} | Ugly Cry Vintage`,

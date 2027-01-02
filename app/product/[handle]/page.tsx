@@ -27,6 +27,9 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const indexable = !product.tags.includes(HIDDEN_PRODUCT_TAG)
 
   return {
+    alternates: {
+      canonical: `/product/${params.handle}`,
+    },
     description: product.seo.description || product.description,
     openGraph: {
       images: [
