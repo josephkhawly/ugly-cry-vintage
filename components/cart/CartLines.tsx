@@ -1,10 +1,10 @@
 'use client'
 
 import type { CartLine } from '@shopify/hydrogen'
-import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
+import { ShopifyImage } from '@/components/ShopifyImage'
 import { useCart, useCartForm, useSuspenseCart } from '@/lib/cart'
 import { closeCartDrawer } from '@/lib/cart-drawer'
 import { formatPrice } from '@/lib/money'
@@ -87,7 +87,7 @@ function LineItem({ line }: { line: CartLine }) {
       <div className='flex w-full flex-row justify-between gap-3 px-1 py-4'>
         <div className='flex min-w-0 flex-row'>
           <div className='relative h-24 w-24 shrink-0 overflow-hidden rounded-md border border-neutral-300 bg-neutral-300'>
-            <Image
+            <ShopifyImage
               alt={image.altText || title}
               className='h-full w-full object-cover'
               height={96}

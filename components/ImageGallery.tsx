@@ -1,10 +1,10 @@
 'use client'
 
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react'
-import Image from 'next/image'
 import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { HiChevronDown, HiChevronUp, HiOutlineXMark } from 'react-icons/hi2'
 
+import { ShopifyImage } from '@/components/ShopifyImage'
 import { resolveProductImages } from '@/lib/product-image'
 import type { Image as ImageType } from '@/lib/shopify/types'
 
@@ -52,7 +52,7 @@ export function ImageGallery({ images }: ImageGalleryProps) {
           onClick={() => setIsLightboxOpen(true)}
           type='button'
         >
-          <Image
+          <ShopifyImage
             alt={selectedImage.altText}
             className='object-contain'
             fill
@@ -112,7 +112,7 @@ function ThumbnailStrip({ images, onSelect, selectedIndex }: ThumbnailStripProps
             onClick={() => onSelect(index)}
             type='button'
           >
-            <Image
+            <ShopifyImage
               alt={image.altText}
               className='h-auto w-full'
               height={image.height}
@@ -209,7 +209,7 @@ function ZoomableImage({ image }: { image: ImageType }) {
       }}
       type='button'
     >
-      <Image
+      <ShopifyImage
         alt={image.altText}
         className='pointer-events-none object-contain transition-transform duration-200 ease-out'
         fill

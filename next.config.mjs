@@ -7,14 +7,10 @@ const nextConfig = {
   cacheComponents: true,
   partialPrefetching: false,
   images: {
-    qualities: [60, 75],
-    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    minimumCacheTTL: 2678400, // 31 days
+    qualities: [75],
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'cdn.shopify.com',
-        pathname: '/s/files/**',
-      },
       {
         protocol: 'https',
         hostname: 'substackcdn.com',
