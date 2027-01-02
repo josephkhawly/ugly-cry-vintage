@@ -15,6 +15,9 @@ export function markNewsletterModalDismissed() {
 
 export function markNewsletterSubscribed() {
   localStorage.setItem(NEWSLETTER_SUBSCRIBED_KEY, '1')
+}
+
+export function notifyNewsletterModalPreference() {
   window.dispatchEvent(new Event(NEWSLETTER_MODAL_DISMISSED_KEY))
 }
 

@@ -5,12 +5,17 @@ import {
   type NewsletterFormState,
   subscribeToNewsletter,
 } from '@/app/actions/newsletter'
-import { markNewsletterSubscribed } from '@/components/newsletter/preference'
+import {
+  markNewsletterSubscribed,
+  notifyNewsletterModalPreference,
+} from '@/components/newsletter/preference'
 
 const INITIAL_STATE: NewsletterFormState = {
   message: '',
   status: 'idle',
 }
+
+const MODAL_CLOSE_AFTER_SUCCESS_MS = 4000
 
 interface NewsletterFormProps {
   variant: 'footer' | 'modal'
@@ -25,7 +30,18 @@ export function NewsletterForm({ variant }: NewsletterFormProps) {
 
     formRef.current?.reset()
     markNewsletterSubscribed()
-  }, [state.status])
+
+    if (variant !== 'modal') {
+      notifyNewsletterModalPreference()
+      return
+    }
+
+    const timeoutId = window.setTimeout(
+      notifyNewsletterModalPreference,
+      MODAL_CLOSE_AFTER_SUCCESS_MS,
+    )
+    return () => window.clearTimeout(timeoutId)
+  }, [state.status, variant])
 
   const isModal = variant === 'modal'
 
