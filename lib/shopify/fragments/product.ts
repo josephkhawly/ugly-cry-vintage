@@ -10,6 +10,7 @@ export const productFragment = gql(
     id
     handle
     title
+    vendor
     description
     descriptionHtml
     availableForSale
@@ -39,6 +40,7 @@ export const productFragment = gql(
             amount
             currencyCode
           }
+          sku
         }
       }
     }
