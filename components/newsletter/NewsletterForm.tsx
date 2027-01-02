@@ -2,14 +2,20 @@
 
 import { useActionState, useEffect, useRef } from 'react'
 import {
-  subscribeToNewsletter,
   type NewsletterFormState,
+  subscribeToNewsletter,
 } from '@/app/actions/newsletter'
+import {
+  markNewsletterSubscribed,
+  notifyNewsletterModalPreference,
+} from '@/components/newsletter/preference'
 
 const INITIAL_STATE: NewsletterFormState = {
   message: '',
   status: 'idle',
 }
+
+const MODAL_CLOSE_AFTER_SUCCESS_MS = 4000
 
 interface NewsletterFormProps {
   variant: 'footer' | 'modal'
@@ -20,10 +26,22 @@ export function NewsletterForm({ variant }: NewsletterFormProps) {
   const formRef = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
-    if (state.status === 'success') {
-      formRef.current?.reset()
+    if (state.status !== 'success') return
+
+    formRef.current?.reset()
+    markNewsletterSubscribed()
+
+    if (variant !== 'modal') {
+      notifyNewsletterModalPreference()
+      return
     }
-  }, [state.status])
+
+    const timeoutId = window.setTimeout(
+      notifyNewsletterModalPreference,
+      MODAL_CLOSE_AFTER_SUCCESS_MS,
+    )
+    return () => window.clearTimeout(timeoutId)
+  }, [state.status, variant])
 
   const isModal = variant === 'modal'
 
