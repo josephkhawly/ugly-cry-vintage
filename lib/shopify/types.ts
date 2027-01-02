@@ -68,14 +68,15 @@ export type ShopifyMetafield = {
 }
 
 export type ProductVariant = {
-  id: string
-  title: string
   availableForSale: boolean
+  id: string
+  price: Money
   selectedOptions: {
     name: string
     value: string
   }[]
-  price: Money
+  sku?: string | null
+  title: string
 }
 
 export type SEO = {
@@ -126,4 +127,5 @@ export type ShopifyProduct = {
   seo: SEO
   tags: string[]
   updatedAt: string
+  vendor?: string | null
 }

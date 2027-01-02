@@ -28,6 +28,9 @@ export async function generateMetadata(props: PolicyPageProps): Promise<Metadata
   if (!policy) notFound()
 
   return {
+    alternates: {
+      canonical: `/policies/${params.handle}`,
+    },
     description: policyDescription(policy.body) || policy.title,
     title: policy.title,
   }

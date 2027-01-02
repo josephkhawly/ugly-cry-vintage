@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import { Hero } from '@/components/Hero'
 import { ProductCarousel } from '@/components/ProductCarousel'
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+  },
+}
 
 export default function Home() {
   return (

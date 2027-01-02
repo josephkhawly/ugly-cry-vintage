@@ -1,6 +1,13 @@
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import bioImage from '../../public/bio-img.png'
 import { PageContainer } from '@/components/PageContainer'
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/about',
+  },
+}
 
 export default function About() {
   return (

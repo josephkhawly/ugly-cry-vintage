@@ -7,6 +7,9 @@ import { getProducts } from '@/lib/shopify'
 import type { Product } from '@/lib/shopify/types'
 
 export const metadata: Metadata = {
+  alternates: {
+    canonical: '/search',
+  },
   description: 'Search the shop',
   title: 'Search | Ugly Cry Vintage',
 }

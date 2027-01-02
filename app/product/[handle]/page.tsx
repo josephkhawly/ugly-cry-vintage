@@ -3,14 +3,16 @@ import { notFound } from 'next/navigation'
 
 import { AddToCart } from '@/components/cart/AddToCart'
 import { ImageGallery } from '@/components/ImageGallery'
+import { JsonLd } from '@/components/JsonLd'
 import Price from '@/components/Price'
 import { ProductAccordions } from '@/components/ProductAccordions'
 import { ProductAttributes } from '@/components/ProductAttributes'
 import Prose from '@/components/Prose'
 import { HIDDEN_PRODUCT_TAG } from '@/lib/constants'
+import { getSiteUrl } from '@/lib/env'
+import { buildBreadcrumbJsonLd, buildProductJsonLd } from '@/lib/json-ld'
 import { resolveProductImage, resolveProductImages } from '@/lib/product-image'
-import { getProduct, getSitemapProducts } from '@/lib/shopify'
-import { isAvailableForSale } from '@/lib/utils'
+import { getProduct, getShopPolicy, getSitemapProducts } from '@/lib/shopify'
 
 interface PageProps {
   params: Promise<{ handle: string }>
@@ -31,6 +33,9 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const indexable = !product.tags.includes(HIDDEN_PRODUCT_TAG)
 
   return {
+    alternates: {
+      canonical: `/product/${params.handle}`,
+    },
     description: product.seo.description || product.description,
     openGraph: {
       images: [
@@ -56,37 +61,28 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
 export default async function ProductPage(props: PageProps) {
   const { handle } = await props.params
-  const product = await getProduct(handle)
+  const [product, refundPolicy] = await Promise.all([
+    getProduct(handle),
+    getShopPolicy('refund-policy').catch(() => undefined),
+  ])
 
   if (!product) notFound()
 
   const { priceRange } = product
-  const featuredImage = resolveProductImage(product.featuredImage, product.images, product.title)
-
-  const productJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    description: product.description,
-    image: featuredImage.url,
-    name: product.title,
-    offers: {
-      '@type': 'AggregateOffer',
-      availability: isAvailableForSale(product)
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock',
-      highPrice: priceRange.maxVariantPrice.amount,
-      lowPrice: priceRange.minVariantPrice.amount,
-      priceCurrency: priceRange.minVariantPrice.currencyCode,
-    },
-  }
+  const siteUrl = getSiteUrl()
 
   return (
     <>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c'),
-        }}
-        type='application/ld+json'
+      <JsonLd data={buildProductJsonLd({ product, refundPolicy, siteUrl })} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: 'Home', path: '/' },
+            { name: 'Shop', path: '/shop' },
+            { name: product.title, path: `/product/${product.handle}` },
+          ],
+          siteUrl,
+        )}
       />
       <div className='container mx-auto grid grid-flow-row grid-cols-1 items-start gap-6 px-6 pt-16 pb-12 sm:pt-24 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-8 lg:px-12'>
         <div className='w-full min-w-0'>
@@ -117,4 +113,3 @@ export default async function ProductPage(props: PageProps) {
     </>
   )
 }
-

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { JsonLd } from '@/components/JsonLd'
 import Prose from '@/components/Prose'
+import { buildFaqPageJsonLd } from '@/lib/json-ld'
 import { getPage, getPages } from '@/lib/shopify'
 
 const RESERVED_PAGE_HANDLES = new Set([
@@ -36,6 +38,9 @@ export async function generateMetadata(props: {
   if (!page) notFound()
 
   return {
+    alternates: {
+      canonical: `/${params.page}`,
+    },
     description: page.seo?.description || page.bodySummary,
     openGraph: {
       modifiedTime: page.updatedAt,
@@ -54,8 +59,11 @@ export default async function Page(props: { params: Promise<{ page: string }> })
 
   if (!page) notFound()
 
+  const faqJsonLd = handle === 'faq' ? buildFaqPageJsonLd(page.body as string) : undefined
+
   return (
     <section>
+      <JsonLd data={faqJsonLd} />
       <h1 className='mb-8 pt-16 text-center text-4xl sm:pt-24 sm:text-6xl'>{page.title}</h1>
       <div className='mx-8 max-w-2xl sm:mx-auto'>
         <Prose className='mb-8' html={page.body as string} />

@@ -84,6 +84,8 @@ export function HeaderClient({ items, shopItems }: HeaderClientProps) {
     if (panel === 'search' && expanded) searchInputRef.current?.focus()
   }, [expanded, panel])
 
+  const menuAccessible = expanded && panel === 'menu'
+
   return (
     <header className='sticky top-0 z-20 pt-[env(safe-area-inset-top)]'>
       <AnnouncementBar />
@@ -160,80 +162,93 @@ export function HeaderClient({ items, shopItems }: HeaderClientProps) {
               onTransitionEnd={onDrawerTransitionEnd}
             >
               <div className='min-h-0 overflow-hidden'>
-                {content === 'menu' ? (
-                  <nav aria-label='Primary'>
-                    <ul>
-                      {items.map((item) => {
-                        if (item.title.toLowerCase() === 'shop') {
-                          return (
-                            <li className='border-t border-black' key={item.title}>
-                              <button
-                                aria-expanded={shopOpen}
-                                className='font-subheading hover:text-espresso flex w-full cursor-pointer items-center justify-center gap-2 py-4 text-2xl tracking-wide italic transition-colors md:text-3xl'
-                                onClick={() => setShopOpen((open) => !open)}
-                                type='button'
-                              >
-                                {item.title}
-                                <HiChevronDown
-                                  className={clsx(
-                                    'size-5 transition-transform duration-200 md:size-6',
-                                    shopOpen && 'rotate-180',
-                                  )}
-                                />
-                              </button>
-                              <div
-                                className={clsx(
-                                  'grid transition-[grid-template-rows] duration-300 ease-out',
-                                  shopOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-                                )}
-                              >
-                                <ul className='min-h-0 overflow-hidden'>
-                                  {shopItems.map((shopItem) => (
-                                    <li key={shopItem.path}>
-                                      <Link
-                                        className='font-subheading data-[active=true]:text-espresso block py-1.5 text-center text-lg tracking-wide italic transition-colors hover:text-white md:text-xl'
-                                        data-active={pathname === shopItem.path}
-                                        href={shopItem.path}
-                                        onClick={close}
-                                        prefetch={true}
-                                      >
-                                        {shopItem.title}
-                                      </Link>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            </li>
-                          )
-                        }
-
+                <nav
+                  aria-hidden={!menuAccessible}
+                  aria-label='Primary'
+                  className={clsx(content === 'search' && 'hidden')}
+                  inert={!menuAccessible}
+                >
+                  <ul>
+                    {items.map((item) => {
+                      if (item.title.toLowerCase() === 'shop') {
                         return (
                           <li className='border-t border-black' key={item.title}>
                             <Link
-                              className='font-subheading hover:text-espresso data-[active=true]:text-espresso block py-4 text-center text-2xl tracking-wide italic transition-colors md:text-3xl'
-                              data-active={pathname === item.path}
+                              aria-hidden='true'
+                              className='sr-only'
                               href={item.path}
-                              onClick={close}
-                              prefetch={true}
+                              tabIndex={-1}
                             >
                               {item.title}
                             </Link>
+                            <button
+                              aria-expanded={shopOpen}
+                              className='font-subheading hover:text-espresso flex w-full cursor-pointer items-center justify-center gap-2 py-4 text-2xl tracking-wide italic transition-colors md:text-3xl'
+                              onClick={() => setShopOpen((open) => !open)}
+                              type='button'
+                            >
+                              {item.title}
+                              <HiChevronDown
+                                className={clsx(
+                                  'size-5 transition-transform duration-200 md:size-6',
+                                  shopOpen && 'rotate-180',
+                                )}
+                              />
+                            </button>
+                            <div
+                              aria-hidden={!shopOpen}
+                              className={clsx(
+                                'grid transition-[grid-template-rows] duration-300 ease-out',
+                                shopOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                              )}
+                              inert={!shopOpen}
+                            >
+                              <ul className='min-h-0 overflow-hidden'>
+                                {shopItems.map((shopItem) => (
+                                  <li key={shopItem.path}>
+                                    <Link
+                                      className='font-subheading data-[active=true]:text-espresso block py-1.5 text-center text-lg tracking-wide italic transition-colors hover:text-white md:text-xl'
+                                      data-active={pathname === shopItem.path}
+                                      href={shopItem.path}
+                                      onClick={close}
+                                      prefetch={true}
+                                    >
+                                      {shopItem.title}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
                           </li>
                         )
-                      })}
-                    </ul>
-                    <div className='flex items-center justify-end gap-5 border-t border-black px-5 py-4'>
-                      <a
-                        className='font-subheading hover:text-espresso text-sm uppercase transition-colors'
-                        href='https://uglycryvintage.substack.com/'
-                        rel='noopener noreferrer'
-                        target='_blank'
-                      >
-                        Subscribe
-                      </a>
-                    </div>
-                  </nav>
-                ) : null}
+                      }
+
+                      return (
+                        <li className='border-t border-black' key={item.title}>
+                          <Link
+                            className='font-subheading hover:text-espresso data-[active=true]:text-espresso block py-4 text-center text-2xl tracking-wide italic transition-colors md:text-3xl'
+                            data-active={pathname === item.path}
+                            href={item.path}
+                            onClick={close}
+                            prefetch={true}
+                          >
+                            {item.title}
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <div className='flex items-center justify-end gap-5 border-t border-black px-5 py-4'>
+                    <a
+                      className='font-subheading hover:text-espresso text-sm uppercase transition-colors'
+                      href='https://uglycryvintage.substack.com/'
+                      rel='noopener noreferrer'
+                      target='_blank'
+                    >
+                      Subscribe
+                    </a>
+                  </div>
+                </nav>
 
                 {content === 'search' ? (
                   <form

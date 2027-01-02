@@ -2,7 +2,10 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { JsonLd } from '@/components/JsonLd'
 import { ProductListing, resolveSort } from '@/components/ProductListing'
+import { getSiteUrl } from '@/lib/env'
+import { buildBreadcrumbJsonLd } from '@/lib/json-ld'
 import { parsePlpFilters } from '@/lib/plp-filters'
 import { getCollection, getCollections, getPlpListing } from '@/lib/shopify'
 
@@ -20,6 +23,9 @@ export async function generateMetadata(props: {
   if (!collection) notFound()
 
   return {
+    alternates: {
+      canonical: `/shop/${params.collection}`,
+    },
     description:
       collection.seo?.description || collection.description || `${collection.title} products`,
     title: `${collection.seo?.title || collection.title} | Ugly Cry Vintage`,
@@ -47,14 +53,26 @@ async function CategoryContent({ collectionHandle, searchParams }: CategoryConte
   if (!collection) notFound()
 
   return (
-    <ProductListing
-      actionPath={`/shop/${collectionHandle}`}
-      facets={facets}
-      filters={filters}
-      products={products}
-      sort={sortParam ?? null}
-      title={collection.title}
-    />
+    <>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: 'Home', path: '/' },
+            { name: 'Shop', path: '/shop' },
+            { name: collection.title, path: `/shop/${collection.handle}` },
+          ],
+          getSiteUrl(),
+        )}
+      />
+      <ProductListing
+        actionPath={`/shop/${collectionHandle}`}
+        facets={facets}
+        filters={filters}
+        products={products}
+        sort={sortParam ?? null}
+        title={collection.title}
+      />
+    </>
   )
 }
 

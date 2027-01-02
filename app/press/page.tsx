@@ -4,8 +4,11 @@ import type { Metadata } from 'next'
 import { PageContainer } from '@/components/PageContainer'
 
 export const metadata: Metadata = {
-  title: 'Press | Ugly Cry Vintage',
+  alternates: {
+    canonical: '/press',
+  },
   description: '',
+  title: 'Press | Ugly Cry Vintage',
 }
 
 export default function Press() {

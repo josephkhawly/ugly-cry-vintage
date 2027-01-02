@@ -1,5 +1,13 @@
+import type { Metadata } from 'next'
 import Image from 'next/image'
+
 import { extractPreview, fetchSubstackPosts } from '@/lib/substack'
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/blog',
+  },
+}
 
 function ReadMoreLink({ href }: { href: string }) {
   return (
