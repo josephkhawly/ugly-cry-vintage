@@ -128,7 +128,13 @@ export function HeaderClient({ items, shopItems }: HeaderClientProps) {
               </button>
 
               <Link className='justify-self-center' href='/' onClick={close} prefetch={true}>
-                <Image alt='Ugly Cry Vintage' className='h-10 w-auto md:h-20' priority src={logo} />
+                <Image
+                  alt='Ugly Cry Vintage'
+                  className='h-10 w-auto md:h-20'
+                  preload
+                  sizes='(min-width: 768px) 109px, 55px'
+                  src={logo}
+                />
               </Link>
 
               <div className='flex items-center gap-2 justify-self-end'>
