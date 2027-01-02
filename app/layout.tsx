@@ -23,8 +23,9 @@ const frogmore = localFont({
 })
 
 export const metadata: Metadata = {
-  title: 'Ugly Cry Vintage',
   description: '',
+  metadataBase: new URL('https://www.uglycryvintage.com'),
+  title: 'Ugly Cry Vintage',
 }
 
 export default function RootLayout({

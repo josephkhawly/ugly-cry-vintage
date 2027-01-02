@@ -6,6 +6,9 @@ import { parsePlpFilters } from '@/lib/plp-filters'
 import { getPlpListing } from '@/lib/shopify'
 
 export const metadata: Metadata = {
+  alternates: {
+    canonical: '/shop',
+  },
   description: '',
   title: 'Shop | Ugly Cry Vintage',
 }

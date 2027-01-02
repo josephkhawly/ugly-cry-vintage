@@ -30,6 +30,9 @@ export async function generateMetadata(props: {
   if (!page) return notFound()
 
   return {
+    alternates: {
+      canonical: `/${params.page}`,
+    },
     description: page.seo?.description || page.bodySummary,
     openGraph: {
       modifiedTime: page.updatedAt,
