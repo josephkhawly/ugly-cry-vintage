@@ -1,6 +1,5 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
 
 import { AddToCart } from '@/components/cart/AddToCart'
 import { ImageGallery } from '@/components/ImageGallery'
@@ -10,18 +9,23 @@ import { ProductAttributes } from '@/components/ProductAttributes'
 import Prose from '@/components/Prose'
 import { HIDDEN_PRODUCT_TAG } from '@/lib/constants'
 import { resolveProductImage, resolveProductImages } from '@/lib/product-image'
-import { getProduct } from '@/lib/shopify'
+import { getProduct, getSitemapProducts } from '@/lib/shopify'
 import { isAvailableForSale } from '@/lib/utils'
 
 interface PageProps {
   params: Promise<{ handle: string }>
 }
 
+export async function generateStaticParams() {
+  const products = await getSitemapProducts()
+  return products.map((product) => ({ handle: product.handle }))
+}
+
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const params = await props.params
   const product = await getProduct(params.handle)
 
-  if (!product) return notFound()
+  if (!product) notFound()
 
   const image = resolveProductImage(product.featuredImage, product.images, product.title)
   const indexable = !product.tags.includes(HIDDEN_PRODUCT_TAG)
@@ -50,11 +54,11 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   }
 }
 
-async function ProductDetails({ params }: PageProps) {
-  const resolvedParams = await params
-  const product = await getProduct(resolvedParams.handle)
+export default async function ProductPage(props: PageProps) {
+  const { handle } = await props.params
+  const product = await getProduct(handle)
 
-  if (!product) return notFound()
+  if (!product) notFound()
 
   const { priceRange } = product
   const featuredImage = resolveProductImage(product.featuredImage, product.images, product.title)
@@ -114,18 +118,3 @@ async function ProductDetails({ params }: PageProps) {
   )
 }
 
-export default function ProductPage(props: PageProps) {
-  return (
-    <Suspense fallback={<ProductSkeleton />}>
-      <ProductDetails params={props.params} />
-    </Suspense>
-  )
-}
-
-function ProductSkeleton() {
-  return (
-    <div className='container mx-auto px-6 pt-16 pb-12 sm:pt-24 md:px-12'>
-      <p className='font-subheading text-espresso/70'>Loading product…</p>
-    </div>
-  )
-}

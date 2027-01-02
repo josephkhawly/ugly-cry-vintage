@@ -1,4 +1,5 @@
 import { connection } from 'next/server'
+import { Suspense } from 'react'
 
 import Footer from '@/components/Footer'
 import Header from '@/components/Header'
@@ -9,17 +10,19 @@ import { getStorefrontClient } from '@/lib/storefront'
 
 import { Providers } from './providers'
 
-export async function AppShell({ children }: { children: React.ReactNode }) {
+async function loadCartData() {
   await connection()
+  const storefrontClient = await getStorefrontClient()
+  const { data } = await cartHandlers.get({ storefrontClient })
+  return data
+}
 
-  const cartData = getStorefrontClient().then(async (storefrontClient) => {
-    const { data } = await cartHandlers.get({ storefrontClient })
-    return data
-  })
-
+export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <Providers cartData={cartData}>
-      <Header />
+    <Providers cartData={loadCartData()}>
+      <Suspense fallback={null}>
+        <Header />
+      </Suspense>
       <main className='min-h-svh'>{children}</main>
       <Footer />
       <NewsletterModal />

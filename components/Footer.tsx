@@ -1,11 +1,17 @@
+import { cacheLife } from 'next/cache'
 import { BsSubstack } from 'react-icons/bs'
 import { FaInstagram } from 'react-icons/fa'
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
 import { getMenu } from '@/lib/shopify'
 
+async function getCopyrightYear() {
+  'use cache'
+  cacheLife('days')
+  return new Date().getFullYear()
+}
+
 export default async function Footer() {
-  const menu = await getMenu('footer')
-  const year = new Date().getFullYear()
+  const [year, menu] = await Promise.all([getCopyrightYear(), getMenu('footer')])
 
   return (
     <footer className='container mx-auto flex flex-col gap-6 p-6 lg:flex-row lg:items-stretch lg:justify-between lg:p-12'>
