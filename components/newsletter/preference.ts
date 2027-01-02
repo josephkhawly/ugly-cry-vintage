@@ -1,20 +1,36 @@
 export const NEWSLETTER_MODAL_DISMISSED_KEY = 'newsletter-modal-dismissed'
 export const NEWSLETTER_SUBSCRIBED_KEY = 'newsletter-subscribed'
 
+function readPreference(key: string) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writePreference(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    return
+  }
+}
+
 export function getNewsletterModalSuppressed() {
   return (
-    localStorage.getItem(NEWSLETTER_MODAL_DISMISSED_KEY) !== null ||
-    localStorage.getItem(NEWSLETTER_SUBSCRIBED_KEY) !== null
+    readPreference(NEWSLETTER_MODAL_DISMISSED_KEY) !== null ||
+    readPreference(NEWSLETTER_SUBSCRIBED_KEY) !== null
   )
 }
 
 export function markNewsletterModalDismissed() {
-  localStorage.setItem(NEWSLETTER_MODAL_DISMISSED_KEY, '1')
+  writePreference(NEWSLETTER_MODAL_DISMISSED_KEY, '1')
   window.dispatchEvent(new Event(NEWSLETTER_MODAL_DISMISSED_KEY))
 }
 
 export function markNewsletterSubscribed() {
-  localStorage.setItem(NEWSLETTER_SUBSCRIBED_KEY, '1')
+  writePreference(NEWSLETTER_SUBSCRIBED_KEY, '1')
 }
 
 export function notifyNewsletterModalPreference() {
