@@ -7,7 +7,12 @@ import { ProductListing, resolveSort } from '@/components/ProductListing'
 import { getSiteUrl } from '@/lib/env'
 import { buildBreadcrumbJsonLd } from '@/lib/json-ld'
 import { parsePlpFilters } from '@/lib/plp-filters'
-import { getCollection, getPlpListing } from '@/lib/shopify'
+import { getCollection, getCollections, getPlpListing } from '@/lib/shopify'
+
+export async function generateStaticParams() {
+  const collections = await getCollections()
+  return collections.map((collection) => ({ collection: collection.handle }))
+}
 
 export async function generateMetadata(props: {
   params: Promise<{ collection: string }>
@@ -15,7 +20,7 @@ export async function generateMetadata(props: {
   const params = await props.params
   const collection = await getCollection(params.collection)
 
-  if (!collection) return notFound()
+  if (!collection) notFound()
 
   return {
     alternates: {
@@ -28,25 +33,24 @@ export async function generateMetadata(props: {
 }
 
 interface CategoryContentProps {
-  params: Promise<{ collection: string }>
+  collectionHandle: string
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
-async function CategoryContent({ params, searchParams }: CategoryContentProps) {
+async function CategoryContent({ collectionHandle, searchParams }: CategoryContentProps) {
   const resolvedSearchParams = (await searchParams) ?? {}
-  const resolvedParams = await params
   const sortParam =
     typeof resolvedSearchParams.sort === 'string' ? resolvedSearchParams.sort : undefined
   const { reverse, sortKey } = resolveSort(sortParam)
   const filters = parsePlpFilters(resolvedSearchParams)
   const { collection, facets, products } = await getPlpListing({
-    collectionHandle: resolvedParams.collection,
+    collectionHandle,
     filters,
     reverse,
     sortKey,
   })
 
-  if (!collection) return notFound()
+  if (!collection) notFound()
 
   return (
     <>
@@ -61,7 +65,7 @@ async function CategoryContent({ params, searchParams }: CategoryContentProps) {
         )}
       />
       <ProductListing
-        actionPath={`/shop/${resolvedParams.collection}`}
+        actionPath={`/shop/${collectionHandle}`}
         facets={facets}
         filters={filters}
         products={products}
@@ -72,10 +76,18 @@ async function CategoryContent({ params, searchParams }: CategoryContentProps) {
   )
 }
 
-export default function CategoryPage(props: CategoryContentProps) {
+export default async function CategoryPage(props: {
+  params: Promise<{ collection: string }>
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const { collection: collectionHandle } = await props.params
+  const collection = await getCollection(collectionHandle)
+
+  if (!collection) notFound()
+
   return (
     <Suspense fallback={<CategorySkeleton />}>
-      <CategoryContent params={props.params} searchParams={props.searchParams} />
+      <CategoryContent collectionHandle={collectionHandle} searchParams={props.searchParams} />
     </Suspense>
   )
 }

@@ -4,7 +4,6 @@ import type { Metadata } from 'next'
 import { Roboto } from 'next/font/google'
 import localFont from 'next/font/local'
 import Script from 'next/script'
-import { Suspense } from 'react'
 
 import { JsonLd } from '@/components/JsonLd'
 import { getSiteUrl } from '@/lib/env'
@@ -50,9 +49,7 @@ export default function RootLayout({
           strategy='beforeInteractive'
           type='module'
         />
-        <Suspense fallback={null}>
-          <AppShell>{children}</AppShell>
-        </Suspense>
+        <AppShell>{children}</AppShell>
         <SpeedInsights />
         <Analytics />
       </body>

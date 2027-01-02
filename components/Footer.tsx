@@ -1,11 +1,21 @@
+import { cacheLife } from 'next/cache'
 import { BsSubstack } from 'react-icons/bs'
 import { FaInstagram } from 'react-icons/fa'
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
 import { getMenu } from '@/lib/shopify'
 
+async function getCopyrightYear() {
+  'use cache'
+  cacheLife('days')
+  return new Date().getFullYear()
+}
+
 export default async function Footer() {
-  const [menu, shopItems] = await Promise.all([getMenu('footer'), getMenu('shop-dropdown')])
-  const year = new Date().getFullYear()
+  const [year, menu, shopItems] = await Promise.all([
+    getCopyrightYear(),
+    getMenu('footer'),
+    getMenu('shop-dropdown'),
+  ])
   const seen = new Set(menu.map((item) => item.path))
   const browseLinks = [
     { path: '/shop', title: 'Shop' },

@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
 
 import Prose from '@/components/Prose'
-import { getShopPolicy } from '@/lib/shopify'
+import { getShopPolicies, getShopPolicy } from '@/lib/shopify'
 
 interface PolicyPageProps {
   params: Promise<{ handle: string }>
@@ -17,11 +16,16 @@ function policyDescription(body: string) {
     .slice(0, 160)
 }
 
+export async function generateStaticParams() {
+  const policies = await getShopPolicies()
+  return policies.map((policy) => ({ handle: policy.handle }))
+}
+
 export async function generateMetadata(props: PolicyPageProps): Promise<Metadata> {
   const params = await props.params
   const policy = await getShopPolicy(params.handle)
 
-  if (!policy) return notFound()
+  if (!policy) notFound()
 
   return {
     alternates: {
@@ -32,11 +36,11 @@ export async function generateMetadata(props: PolicyPageProps): Promise<Metadata
   }
 }
 
-async function PolicyContent({ params }: PolicyPageProps) {
-  const resolvedParams = await params
-  const policy = await getShopPolicy(resolvedParams.handle)
+export default async function PolicyPage(props: PolicyPageProps) {
+  const { handle } = await props.params
+  const policy = await getShopPolicy(handle)
 
-  if (!policy) return notFound()
+  if (!policy) notFound()
 
   return (
     <section>
@@ -45,19 +49,5 @@ async function PolicyContent({ params }: PolicyPageProps) {
         <Prose className='mb-8' html={policy.body} />
       </div>
     </section>
-  )
-}
-
-export default function PolicyPage(props: PolicyPageProps) {
-  return (
-    <Suspense
-      fallback={
-        <section>
-          <h1 className='mb-8 pt-16 text-center text-4xl sm:pt-24 sm:text-6xl'>Loading…</h1>
-        </section>
-      }
-    >
-      <PolicyContent params={props.params} />
-    </Suspense>
   )
 }

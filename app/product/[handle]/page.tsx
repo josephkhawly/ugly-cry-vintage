@@ -1,6 +1,5 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
 
 import { AddToCart } from '@/components/cart/AddToCart'
 import { ImageGallery } from '@/components/ImageGallery'
@@ -13,17 +12,22 @@ import { HIDDEN_PRODUCT_TAG } from '@/lib/constants'
 import { getSiteUrl } from '@/lib/env'
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '@/lib/json-ld'
 import { resolveProductImage, resolveProductImages } from '@/lib/product-image'
-import { getProduct, getShopPolicy } from '@/lib/shopify'
+import { getProduct, getShopPolicy, getSitemapProducts } from '@/lib/shopify'
 
 interface PageProps {
   params: Promise<{ handle: string }>
+}
+
+export async function generateStaticParams() {
+  const products = await getSitemapProducts()
+  return products.map((product) => ({ handle: product.handle }))
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const params = await props.params
   const product = await getProduct(params.handle)
 
-  if (!product) return notFound()
+  if (!product) notFound()
 
   const image = resolveProductImage(product.featuredImage, product.images, product.title)
   const indexable = !product.tags.includes(HIDDEN_PRODUCT_TAG)
@@ -55,14 +59,14 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   }
 }
 
-async function ProductDetails({ params }: PageProps) {
-  const resolvedParams = await params
+export default async function ProductPage(props: PageProps) {
+  const { handle } = await props.params
   const [product, refundPolicy] = await Promise.all([
-    getProduct(resolvedParams.handle),
+    getProduct(handle),
     getShopPolicy('refund-policy').catch(() => undefined),
   ])
 
-  if (!product) return notFound()
+  if (!product) notFound()
 
   const { priceRange } = product
   const siteUrl = getSiteUrl()
@@ -107,21 +111,5 @@ async function ProductDetails({ params }: PageProps) {
         </div>
       </div>
     </>
-  )
-}
-
-export default function ProductPage(props: PageProps) {
-  return (
-    <Suspense fallback={<ProductSkeleton />}>
-      <ProductDetails params={props.params} />
-    </Suspense>
-  )
-}
-
-function ProductSkeleton() {
-  return (
-    <div className='container mx-auto px-6 pt-16 pb-12 sm:pt-24 md:px-12'>
-      <p className='font-subheading text-espresso/70'>Loading product…</p>
-    </div>
   )
 }
