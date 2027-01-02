@@ -56,7 +56,7 @@ async function ProductDetails({ params }: PageProps) {
   const resolvedParams = await params
   const [product, refundPolicy] = await Promise.all([
     getProduct(resolvedParams.handle),
-    getShopPolicy('refund-policy'),
+    getShopPolicy('refund-policy').catch(() => undefined),
   ])
 
   if (!product) return notFound()

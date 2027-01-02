@@ -22,7 +22,7 @@ const SUBSTACK_URL = 'https://uglycryvintage.substack.com/'
 
 const SALES_FINAL_PATTERN =
   /all sales[\s\S]{0,80}final|sales are final|does not accept returns|do not (?:offer|accept) refunds/i
-const US_MARKET_PATTERN = /\bdomestic\b|\bunited states\b|\bU\.S\.A?\b|\bUSA\b/
+const US_MARKET_PATTERN = /\bdomestic\b|\bunited states\b|\bU\.S\.A?\b|\bUSA\b/i
 
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c')
@@ -203,27 +203,39 @@ function buildOffers({
   product: Product
   productUrl: string
 }) {
-  if (product.variants.length > 1) {
-    const aggregate: Record<string, unknown> = {
+  const maxPrice = product.priceRange.maxVariantPrice
+  const minPrice = product.priceRange.minVariantPrice
+  const hasMultiplePrices = minPrice.amount !== maxPrice.amount
+
+  if (hasMultiplePrices || product.variants.length > 1) {
+    const nestedOffers =
+      product.variants.length > 1
+        ? product.variants.map((variant) =>
+            buildOffer({
+              availability: variant.availableForSale ? SCHEMA_IN_STOCK : SCHEMA_OUT_OF_STOCK,
+              merchantReturnPolicy,
+              price: variant.price.amount,
+              priceCurrency: variant.price.currencyCode,
+              url: productUrl,
+            }),
+          )
+        : undefined
+
+    return {
       '@type': 'AggregateOffer',
       availability,
-      highPrice: product.priceRange.maxVariantPrice.amount,
-      lowPrice: product.priceRange.minVariantPrice.amount,
-      offerCount: product.variants.length,
-      offers: product.variants.map((variant) =>
-        buildOffer({
-          availability: variant.availableForSale ? SCHEMA_IN_STOCK : SCHEMA_OUT_OF_STOCK,
-          merchantReturnPolicy,
-          price: variant.price.amount,
-          priceCurrency: variant.price.currencyCode,
-          url: productUrl,
-        }),
-      ),
-      priceCurrency: product.priceRange.minVariantPrice.currencyCode,
+      ...(merchantReturnPolicy ? { hasMerchantReturnPolicy: merchantReturnPolicy } : {}),
+      highPrice: maxPrice.amount,
+      lowPrice: minPrice.amount,
+      ...(nestedOffers
+        ? {
+            offerCount: nestedOffers.length,
+            offers: nestedOffers,
+          }
+        : {}),
+      priceCurrency: minPrice.currencyCode,
       url: productUrl,
     }
-
-    return aggregate
   }
 
   const variant = product.variants[0]
@@ -231,8 +243,8 @@ function buildOffers({
   return buildOffer({
     availability,
     merchantReturnPolicy,
-    price: variant?.price.amount ?? product.priceRange.minVariantPrice.amount,
-    priceCurrency: variant?.price.currencyCode ?? product.priceRange.minVariantPrice.currencyCode,
+    price: variant?.price.amount ?? minPrice.amount,
+    priceCurrency: variant?.price.currencyCode ?? minPrice.currencyCode,
     url: productUrl,
   })
 }
