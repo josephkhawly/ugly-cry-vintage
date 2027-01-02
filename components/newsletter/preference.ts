@@ -1,6 +1,8 @@
 export const NEWSLETTER_MODAL_DISMISSED_KEY = 'newsletter-modal-dismissed'
 export const NEWSLETTER_SUBSCRIBED_KEY = 'newsletter-subscribed'
 
+let memorySuppressed = false
+
 function readPreference(key: string) {
   try {
     return localStorage.getItem(key)
@@ -13,12 +15,13 @@ function writePreference(key: string, value: string) {
   try {
     localStorage.setItem(key, value)
   } catch {
-    return
+    memorySuppressed = true
   }
 }
 
 export function getNewsletterModalSuppressed() {
   return (
+    memorySuppressed ||
     readPreference(NEWSLETTER_MODAL_DISMISSED_KEY) !== null ||
     readPreference(NEWSLETTER_SUBSCRIBED_KEY) !== null
   )
