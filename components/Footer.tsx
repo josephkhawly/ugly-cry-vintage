@@ -4,8 +4,18 @@ import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
 import { getMenu } from '@/lib/shopify'
 
 export default async function Footer() {
-  const menu = await getMenu('footer')
+  const [menu, shopItems] = await Promise.all([getMenu('footer'), getMenu('shop-dropdown')])
   const year = new Date().getFullYear()
+  const seen = new Set(menu.map((item) => item.path))
+  const browseLinks = [
+    { path: '/shop', title: 'Shop' },
+    ...shopItems,
+    { path: '/blog', title: 'Blog' },
+  ].filter((item) => {
+    if (seen.has(item.path)) return false
+    seen.add(item.path)
+    return true
+  })
 
   return (
     <footer className='container mx-auto flex flex-col gap-6 p-6 lg:flex-row lg:items-stretch lg:justify-between lg:p-12'>
@@ -14,6 +24,15 @@ export default async function Footer() {
           {menu.map((item) => (
             <a
               key={item.title}
+              href={item.path}
+              className='font-subheading text-lg hover:underline'
+            >
+              {item.title}
+            </a>
+          ))}
+          {browseLinks.map((item) => (
+            <a
+              key={item.path}
               href={item.path}
               className='font-subheading text-lg hover:underline'
             >
