@@ -29,6 +29,50 @@ const nextConfig = {
     turbopackFileSystemCacheForDev: true,
     turbopackFileSystemCacheForBuild: true,
   },
+  async redirects() {
+    return [
+      {
+        destination: '/product/:handle',
+        permanent: true,
+        source: '/collections/:collection/products/:handle',
+      },
+      {
+        destination: '/shop',
+        permanent: true,
+        source: '/collections/all',
+      },
+      {
+        destination: '/shop',
+        permanent: true,
+        source: '/collections',
+      },
+      {
+        destination: '/shop/:handle',
+        permanent: true,
+        source: '/collections/:handle',
+      },
+      {
+        destination: '/product/:handle',
+        permanent: true,
+        source: '/products/:handle',
+      },
+      {
+        destination: '/:handle',
+        permanent: true,
+        source: '/pages/:handle',
+      },
+      {
+        destination: '/blog',
+        permanent: true,
+        source: '/blogs/:blog/:post',
+      },
+      {
+        destination: '/blog',
+        permanent: true,
+        source: '/blogs/:blog',
+      },
+    ]
+  },
 }
 
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
