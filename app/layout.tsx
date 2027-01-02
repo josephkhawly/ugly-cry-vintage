@@ -6,6 +6,10 @@ import localFont from 'next/font/local'
 import Script from 'next/script'
 import { Suspense } from 'react'
 
+import { JsonLd } from '@/components/JsonLd'
+import { getSiteUrl } from '@/lib/env'
+import { buildSiteJsonLd } from '@/lib/json-ld'
+
 import { AppShell } from './app-shell'
 import './globals.css'
 
@@ -33,11 +37,14 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const siteJsonLd = buildSiteJsonLd(getSiteUrl())
+
   return (
     <html className='scrollbar-gutter-stable overflow-x-clip' lang='en'>
       <body
         className={`${roboto.variable} ${frogmore.variable} bg-white font-body text-espresso overflow-x-clip`}
       >
+        <JsonLd data={siteJsonLd} />
         <Script
           src='https://cdn.shopify.com/storefront/standard-actions.js'
           strategy='beforeInteractive'

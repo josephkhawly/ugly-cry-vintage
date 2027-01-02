@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
+import { JsonLd } from '@/components/JsonLd'
 import { ProductListing, resolveSort } from '@/components/ProductListing'
+import { getSiteUrl } from '@/lib/env'
+import { buildBreadcrumbJsonLd } from '@/lib/json-ld'
 import { parsePlpFilters } from '@/lib/plp-filters'
 import { getPlpListing } from '@/lib/shopify'
 
@@ -25,14 +28,25 @@ async function ShopContent({ searchParams }: ShopContentProps) {
   const { facets, products } = await getPlpListing({ filters, reverse, sortKey })
 
   return (
-    <ProductListing
-      actionPath='/shop'
-      facets={facets}
-      filters={filters}
-      products={products}
-      sort={sortParam ?? null}
-      title='Everything'
-    />
+    <>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: 'Home', path: '/' },
+            { name: 'Shop', path: '/shop' },
+          ],
+          getSiteUrl(),
+        )}
+      />
+      <ProductListing
+        actionPath='/shop'
+        facets={facets}
+        filters={filters}
+        products={products}
+        sort={sortParam ?? null}
+        title='Everything'
+      />
+    </>
   )
 }
 

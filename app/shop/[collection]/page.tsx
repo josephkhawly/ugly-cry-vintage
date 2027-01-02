@@ -2,7 +2,10 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { JsonLd } from '@/components/JsonLd'
 import { ProductListing, resolveSort } from '@/components/ProductListing'
+import { getSiteUrl } from '@/lib/env'
+import { buildBreadcrumbJsonLd } from '@/lib/json-ld'
 import { parsePlpFilters } from '@/lib/plp-filters'
 import { getCollection, getPlpListing } from '@/lib/shopify'
 
@@ -46,14 +49,26 @@ async function CategoryContent({ params, searchParams }: CategoryContentProps) {
   if (!collection) return notFound()
 
   return (
-    <ProductListing
-      actionPath={`/shop/${resolvedParams.collection}`}
-      facets={facets}
-      filters={filters}
-      products={products}
-      sort={sortParam ?? null}
-      title={collection.title}
-    />
+    <>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: 'Home', path: '/' },
+            { name: 'Shop', path: '/shop' },
+            { name: collection.title, path: `/shop/${collection.handle}` },
+          ],
+          getSiteUrl(),
+        )}
+      />
+      <ProductListing
+        actionPath={`/shop/${resolvedParams.collection}`}
+        facets={facets}
+        filters={filters}
+        products={products}
+        sort={sortParam ?? null}
+        title={collection.title}
+      />
+    </>
   )
 }
 
