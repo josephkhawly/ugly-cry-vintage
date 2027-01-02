@@ -39,7 +39,14 @@ export default function ContrachloePage() {
     <section className='pb-12 md:pb-16'>
       <PageContainer>
         <h1 className='font-body mb-8 pt-16 text-center text-4xl sm:pt-24 sm:text-6xl'>
-          @contrachloe
+          <a
+            className='cursor-pointer underline'
+            href='https://www.instagram.com/contrachloe'
+            rel='noopener noreferrer'
+            target='_blank'
+          >
+            @contrachloe
+          </a>
         </h1>
 
         <div className='mx-auto grid max-w-sm grid-cols-1 gap-6 md:max-w-5xl md:grid-cols-3'>
