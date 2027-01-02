@@ -1,40 +1,37 @@
 'use client'
 
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react'
-import { Fragment, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 import { HiOutlineXMark } from 'react-icons/hi2'
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
+import {
+  getNewsletterModalSuppressed,
+  markNewsletterModalDismissed,
+  subscribeNewsletterModalPreference,
+} from '@/components/newsletter/preference'
 
-const STORAGE_KEY = 'newsletter-modal-dismissed'
-
-function subscribeNewsletterDismissed(onStoreChange: () => void) {
-  window.addEventListener('storage', onStoreChange)
-  window.addEventListener(STORAGE_KEY, onStoreChange)
-  return () => {
-    window.removeEventListener('storage', onStoreChange)
-    window.removeEventListener(STORAGE_KEY, onStoreChange)
-  }
-}
-
-function getNewsletterDismissed() {
-  return localStorage.getItem(STORAGE_KEY) !== null
-}
+const OPEN_DELAY_MS = 10_000
 
 export function NewsletterModal() {
-  const dismissed = useSyncExternalStore(
-    subscribeNewsletterDismissed,
-    getNewsletterDismissed,
+  const suppressed = useSyncExternalStore(
+    subscribeNewsletterModalPreference,
+    getNewsletterModalSuppressed,
     () => true,
   )
+  const [ready, setReady] = useState(false)
 
-  function closeModal() {
-    localStorage.setItem(STORAGE_KEY, '1')
-    window.dispatchEvent(new Event(STORAGE_KEY))
-  }
+  useEffect(() => {
+    if (suppressed) return
+
+    const timeoutId = window.setTimeout(() => setReady(true), OPEN_DELAY_MS)
+    return () => window.clearTimeout(timeoutId)
+  }, [suppressed])
+
+  if (!ready) return null
 
   return (
-    <Transition show={!dismissed}>
-      <Dialog className='relative z-50' onClose={closeModal}>
+    <Transition appear show={!suppressed}>
+      <Dialog className='relative z-50' onClose={markNewsletterModalDismissed}>
         <TransitionChild
           as={Fragment}
           enter='ease-out duration-300'
@@ -62,7 +59,7 @@ export function NewsletterModal() {
                 <button
                   aria-label='Close newsletter signup'
                   className='text-espresso absolute top-3 right-3 cursor-pointer hover:opacity-70'
-                  onClick={closeModal}
+                  onClick={markNewsletterModalDismissed}
                   type='button'
                 >
                   <HiOutlineXMark className='size-6' />
